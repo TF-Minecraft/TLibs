@@ -33,6 +33,7 @@ public class TLibs extends JavaPlugin {
 	private final MMOItemRebuildRegistrar rebuildRegistrar = new MMOItemRebuildRegistrar();
 	private EquipmentAssets equipmentAssets;
 	private EquipmentAssetListener equipmentListener;
+	private FurnitureRepairListener furnitureRepairListener;
 
 	@Override
 	public void onEnable() {
@@ -48,7 +49,9 @@ public class TLibs extends JavaPlugin {
 		GemApplyPrimer.init(this);
 		ArmorEquipEvent.registerListener(this);
 		Bukkit.getPluginManager().registerEvents(new CosmeticHelmetListener(), this);
-		Bukkit.getPluginManager().registerEvents(new FurnitureRepairListener(), this);
+		furnitureRepairListener = new FurnitureRepairListener(getLogger());
+		Bukkit.getPluginManager().registerEvents(furnitureRepairListener, this);
+		furnitureRepairListener.sweepLoaded();
 		LeftoverHologramSweep hologramSweep = new LeftoverHologramSweep(getLogger());
 		Bukkit.getPluginManager().registerEvents(hologramSweep, this);
 		hologramSweep.sweepLoaded();
@@ -90,6 +93,11 @@ public class TLibs extends JavaPlugin {
 		reloadConfig();
 		rebuildConfig.reload(getConfig());
 		socketTierConfig.reload(getConfig());
+		FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS =
+				getConfig().getBoolean("furniture-repair.hide-itemsadder-nametags", true);
+		if (furnitureRepairListener != null) {
+			furnitureRepairListener.sweepLoaded();
+		}
 		equipmentAssets.reload(getConfig(), getDataFolder().toPath().toAbsolutePath().getParent());
 		// Worn armour keeps an asset that was just switched off (or gains a new one) until it is resynchronised.
 		if (equipmentListener != null) {
