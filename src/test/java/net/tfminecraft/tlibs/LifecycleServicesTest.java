@@ -19,7 +19,7 @@ import org.bukkit.*;
 import org.bukkit.command.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.server.PluginEnableEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.plugin.*;
 import org.junit.jupiter.api.*;
 import org.mockbukkit.mockbukkit.MockBukkit;
@@ -46,8 +46,8 @@ class LifecycleServicesTest {
         assertSame(TLibs.getItemAPI(),TLibs.getApiInstance(APIType.ITEM_API));assertSame(TLibs.getBlockAPI(),TLibs.getApiInstance(APIType.BLOCK_API));
         assertNotNull(TLibs.getItemAPI().getCreator());assertNotNull(TLibs.getBlockAPI().getChecker());
         assertNotNull(plugin.getCommand("tlibs").getExecutor());assertNotNull(plugin.getCommand("tlibs").getTabCompleter());
-        Files.writeString(plugin.getDataFolder().toPath().resolve("config.yml"),"mmo-item-rebuild:\n  enabled: false\n  debug-nbt: true\ntiered-sockets:\n  enabled: false\n");
-        plugin.reloadPluginConfig();assertFalse(TLibs.getRebuildConfig().isEnabled());assertTrue(RebuildDebug.enabled());RebuildDebug.log("enabled");
+        Files.writeString(plugin.getDataFolder().toPath().resolve("config.yml"),"mmo-item-rebuild:\n  enabled: false\n  debug-nbt: true\ntiered-sockets:\n  enabled: false\nfurniture-repair:\n  hide-itemsadder-nametags: false\n");
+        plugin.reloadPluginConfig();assertFalse(TLibs.getRebuildConfig().isEnabled());assertFalse(FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS);assertTrue(RebuildDebug.enabled());RebuildDebug.log("enabled");
         plugin.onDisable();assertNull(ItemScanService.get());plugin.onDisable();
         TLibs spy=spy(plugin);doReturn(null).when(spy).getCommand("tlibs");spy.onEnable();spy.onDisable();
     }
@@ -85,12 +85,29 @@ class LifecycleServicesTest {
     @Test void furnitureRepairOnlyHidesVisibleItemsAdderLabels(){
         boolean previous=FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS;
         try{
-            FurnitureRepairListener listener=new FurnitureRepairListener();Chunk chunk=mock(Chunk.class);ChunkLoadEvent event=new ChunkLoadEvent(chunk,false);clearInvocations(chunk);
-            FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS=false;listener.onChunkLoad(event);verifyNoInteractions(chunk);
+            Logger logger=mock(Logger.class);FurnitureRepairListener listener=new FurnitureRepairListener(logger);
+            World world=mock(World.class);when(world.getName()).thenReturn("TFMC_Map");
+            Chunk chunk=mock(Chunk.class);when(chunk.getWorld()).thenReturn(world);when(chunk.getX()).thenReturn(298);when(chunk.getZ()).thenReturn(264);
             Entity other=mock(Entity.class);ArmorStand invisible=mock(ArmorStand.class),wrong=mock(ArmorStand.class),furniture=mock(ArmorStand.class);
             when(wrong.isCustomNameVisible()).thenReturn(true);when(wrong.getCustomName()).thenReturn("other");when(furniture.isCustomNameVisible()).thenReturn(true);when(furniture.getCustomName()).thenReturn("ItemsAdder_furniture");
-            when(chunk.getEntities()).thenReturn(new Entity[]{other,invisible,wrong,furniture});FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS=true;listener.onChunkLoad(event);
+            EntitiesLoadEvent event=new EntitiesLoadEvent(chunk,List.of(other,invisible,wrong,furniture));
+            FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS=false;listener.onEntitiesLoad(event);listener.sweepLoaded();verifyNoInteractions(logger,furniture);
+            FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS=true;listener.onEntitiesLoad(event);
             verify(furniture).setCustomNameVisible(false);verify(wrong,never()).setCustomNameVisible(anyBoolean());verify(invisible,never()).getCustomName();
+            verify(logger).info("Hid 1 visible ItemsAdder_furniture nametag(s) in TFMC_Map chunk 298,264.");
+            listener.onEntitiesLoad(new EntitiesLoadEvent(chunk,List.of(other,invisible,wrong)));
+            verifyNoMoreInteractions(logger);
+            ArmorStand loaded=mock(ArmorStand.class);when(loaded.isCustomNameVisible()).thenReturn(true);when(loaded.getCustomName()).thenReturn("ItemsAdder_furniture");
+            when(world.getEntitiesByClass(ArmorStand.class)).thenReturn(List.of(loaded,wrong));
+            try(var bukkit=mockStatic(Bukkit.class)){
+                bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
+                listener.sweepLoaded();
+                verify(loaded).setCustomNameVisible(false);
+                verify(logger).info("Hid 1 visible ItemsAdder_furniture nametag(s) in loaded worlds.");
+                when(world.getEntitiesByClass(ArmorStand.class)).thenReturn(List.of(wrong));
+                listener.sweepLoaded();
+                verifyNoMoreInteractions(logger);
+            }
         }finally{FurnitureRepairListener.HIDE_ITEMSADDER_FURNITURE_STANDS=previous;}
     }
 }

@@ -11,6 +11,10 @@ mmo-item-rebuild:
 tiered-sockets:
   enabled: true
 
+# Hide legacy ItemsAdder_furniture armor-stand nametags that became visible.
+furniture-repair:
+  hide-itemsadder-nametags: true
+
 # Custom armour as vanilla equipment assets so it renders with shader packs.
 # Reads ItemsAdder armors_rendering entries and adds the assets to the pack on
 # every ItemsAdder pack build (iazip). Paths are relative to the plugins folder.
