@@ -10,6 +10,7 @@ import java.util.Random;
 import org.junit.jupiter.api.Test;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -117,6 +118,30 @@ class MessageFormatTest {
 	@Test
 	void placeholdersCannotChooseWhatAClickDoes() {
 		assertFalse(hasClick(render("<click:{action}:'/spawn'>Go</click>", Arg.text("action", "run_command"))));
+	}
+
+	@Test
+	void linksNeedNoQuotes() {
+		assertEquals(ClickEvent.openUrl("https://tfminecraft.net/wiki?a=1"),
+				render("<click:open_url:https://tfminecraft.net/wiki?a={n}>go</click>", Arg.text("n", 1)).clickEvent());
+		assertEquals("a://b", plain(render("a://b")));
+	}
+
+	@Test
+	void sectionCodesInComponentsDoNotBreakClicks() {
+		assertEquals(ClickEvent.runCommand("/give Sword"), render("<click:run_command:'/give {item}'>go</click>",
+				Arg.component("item", Component.text("§cSword"))).clickEvent());
+	}
+
+	@Test
+	void backslashesAreShownAndEscapeNothingElse() {
+		assertEquals("\\Bob \\a ¯\\_(x)_/¯ <accent>", plain(render("\\{who} \\&aa ¯\\_(x)_/¯ \\<accent>", Arg.text("who", "Bob"))));
+	}
+
+	@Test
+	void translatedTextTakesPlaceholders() {
+		TranslatableComponent text = (TranslatableComponent) render("<lang:chat.type.text:{who}:hi>", Arg.text("who", "<b>Bo"));
+		assertEquals("<b>Bo", plain(text.arguments().get(0).asComponent()));
 	}
 
 	@Test

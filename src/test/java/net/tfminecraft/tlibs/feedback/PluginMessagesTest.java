@@ -132,6 +132,8 @@ class PluginMessagesTest {
 
 	@Test
 	void themesReplaceTheLookOfTheType() throws Exception {
+		PluginMessages mistyped = live("voice: { theme: voyce }");
+		assertEquals("voice", mistyped.get("voice", MessageType.INFO).theme().id());
 		PluginMessages messages = live("lock: { done: { theme: gone } }");
 		Message voice = messages.get("voice", MessageType.TIP);
 		assertEquals("Hush now", voice.plain());

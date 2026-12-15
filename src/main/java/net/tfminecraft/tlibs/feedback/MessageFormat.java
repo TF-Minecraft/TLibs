@@ -3,6 +3,7 @@ package net.tfminecraft.tlibs.feedback;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -19,10 +20,12 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  * colours, {@code &}, section and hex codes become tags, and placeholders become insertions.
  */
 final class MessageFormat {
+	/** Text without quotes ends at a colon, but not at the one in {@code https://}. */
+	private static final String UNQUOTED = "(?:[^<>'\":]|:(?=//))*";
 	private static final Pattern TAG = Pattern.compile("<([/!?]?)([#a-zA-Z0-9_-]+)"
-			+ "((?::(?:'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|[^<>'\":]*))*)\\s*/?>");
+			+ "((?::(?!//)(?:'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|" + UNQUOTED + "))*)\\s*/?>");
 	private static final Pattern TAG_ARGUMENT = Pattern.compile(
-			":(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\"|([^<>'\":]*))");
+			":(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\"|(" + UNQUOTED + "))");
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{([\\w.-]+)}|%([\\w.-]+)%");
 	private static final Pattern HEX = Pattern.compile("[&§]?(#[0-9a-fA-F]{6})");
 	private static final Pattern SPIGOT_HEX = Pattern.compile("[&§][xX]((?:[&§][0-9a-fA-F]){6})");
@@ -31,6 +34,8 @@ final class MessageFormat {
 	private static final String COLOUR_CODES = "0123456789abcdef";
 	private static final List<String> COLOURS = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
 			"dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+	/** Tags whose arguments after the first are text with tags of their own. */
+	private static final Set<String> TEXT_ARGUMENTS = Set.of("hover", "lang", "tr", "translate");
 	private static final String DECORATION_CODES = "klmno";
 	private static final List<String> DECORATIONS = List.of(
 			"obfuscated", "bold", "strikethrough", "underlined", "italic");
@@ -86,6 +91,9 @@ final class MessageFormat {
 			if (c == '\\' && (next == '<' || next == '\\')) {
 				out.append(c).append(next);
 				i += 2;
+			} else if (c == '\\') { // or it would escape a tag that replaces what comes next
+				out.append("\\\\");
+				i++;
 			} else if (c == '<' && tag.region(i, text.length()).lookingAt()) {
 				out.append(tag(tag, withSymbols));
 				i = tag.end();
@@ -145,10 +153,10 @@ final class MessageFormat {
 		return symbol != null && withSymbols ? expand(symbol, false) : tag.group();
 	}
 
-	/** Click commands and hover text can hold placeholders and codes; they are quoted again so a value cannot end the tag. */
+	/** Click commands and texts inside tags can hold placeholders and codes; they are quoted again so a value cannot end the tag. */
 	private String withArguments(Matcher tag, String name, boolean withSymbols) {
-		boolean hover = name.equals("hover");
-		if (!hover && !name.equals("click") && !name.equals("insert")) {
+		boolean text = TEXT_ARGUMENTS.contains(name);
+		if (!text && !name.equals("click") && !name.equals("insert")) {
 			return withoutSectionCodes(tag.group());
 		}
 		StringBuilder out = new StringBuilder("<").append(name);
@@ -160,9 +168,9 @@ final class MessageFormat {
 				value = argument.group(1) != null ? argument.group(1).replace("\\'", "'") : argument.group(2).replace("\\\"", "\"");
 				value = value.replace("\\\\", "\\");
 			}
-			boolean action = first && !name.equals("insert"); // what a click or hover does is never a placeholder
+			boolean action = first && !name.equals("insert"); // what a tag does is never a placeholder
 			first = false;
-			String filled = action ? withoutSectionCodes(value) : hover ? expand(value, withSymbols) : fill(value);
+			String filled = action ? withoutSectionCodes(value) : text ? expand(value, withSymbols) : fill(value);
 			out.append(":'").append(filled.replace("\\", "\\\\").replace("'", "\\'")).append('\'');
 		}
 		return out.append('>').toString();
@@ -172,7 +180,7 @@ final class MessageFormat {
 		return PLACEHOLDER.matcher(withoutSectionCodes(text)).replaceAll(found -> {
 			int index = argument(found);
 			return Matcher.quoteReplacement(index < 0 ? found.group()
-					: PlainTextComponentSerializer.plainText().serialize(args.get(index).render(this)));
+					: withoutSectionCodes(PlainTextComponentSerializer.plainText().serialize(args.get(index).render(this))));
 		});
 	}
 

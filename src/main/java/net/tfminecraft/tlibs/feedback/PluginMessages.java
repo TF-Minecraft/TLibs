@@ -248,7 +248,7 @@ public final class PluginMessages {
 			logger.severe("There is no message '" + key + "' in " + file + ", so nothing was shown");
 		}
 		MessageType own = firstType(live.type(), shipped.type());
-		return message(key, own != null ? own : type, entry, theme(now, entry.theme()), args);
+		return message(key, own != null ? own : type, entry, theme(now, live.theme(), shipped.theme()), args);
 	}
 
 	/** Sends a message by key. The same as {@code get(key, type, args).send(to)}. */
@@ -301,9 +301,18 @@ public final class PluginMessages {
 	}
 
 	/** A theme the files name but do not declare leaves the text without any colour of its own. */
-	private static Theme theme(Loaded files, String id) {
-		return id == null ? null
-				: files.themes().getOrDefault(id.toLowerCase(Locale.ROOT), new Theme(id, Look.NONE, Map.of()));
+	private static Theme theme(Loaded files, String live, String shipped) {
+		Theme unknown = null;
+		for (String id : new String[] {live, shipped}) {
+			if (id != null) {
+				Theme theme = files.themes().get(id.toLowerCase(Locale.ROOT));
+				if (theme != null) {
+					return theme;
+				}
+				unknown = new Theme(id, Look.NONE, Map.of());
+			}
+		}
+		return unknown;
 	}
 
 	private static MessageType firstType(String... ids) {
