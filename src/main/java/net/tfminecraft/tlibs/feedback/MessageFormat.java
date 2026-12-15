@@ -20,15 +20,15 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  * colours, {@code &}, section and hex codes become tags, and placeholders become insertions.
  */
 final class MessageFormat {
-	// The loops are written out so that long texts do not recurse once per character.
-	private static final String SINGLE_QUOTED = "'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'";
-	private static final String DOUBLE_QUOTED = "\"([^\"\\\\]*(?:\\\\.[^\"\\\\]*)*)\"";
+	// The *+ loops never go back, so long texts cannot overflow the stack.
+	private static final String SINGLE_QUOTED = "'([^'\\\\]*(?:\\\\.[^'\\\\]*)*+)'";
+	private static final String DOUBLE_QUOTED = "\"([^\"\\\\]*(?:\\\\.[^\"\\\\]*)*+)\"";
 	/** Text without quotes ends at a colon, but not at the one in {@code https://}. */
-	private static final String UNQUOTED = "([^<>'\":]*(?::(?=//)[^<>'\":]*)*)";
+	private static final String UNQUOTED = "([^<>'\":]*(?::(?=//)[^<>'\":]*)*+)";
 	private static final Pattern TAG_ARGUMENT = Pattern.compile(
 			":(?!//)(?:" + SINGLE_QUOTED + "|" + DOUBLE_QUOTED + "|" + UNQUOTED + ")");
 	private static final Pattern TAG = Pattern.compile(
-			"<([/!?]?)([#a-zA-Z0-9_-]+)((?:" + TAG_ARGUMENT.pattern() + ")*)\\s*/?>");
+			"<([/!?]?)([#a-zA-Z0-9_-]+)((?:" + TAG_ARGUMENT.pattern() + ")*+)\\s*/?>");
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{([\\w.-]+)}|%([\\w.-]+)%");
 	private static final Pattern HEX = Pattern.compile("[&§]?(#[0-9a-fA-F]{6})");
 	private static final Pattern SPIGOT_HEX = Pattern.compile("[&§][xX]((?:[&§][0-9a-fA-F]){6})");

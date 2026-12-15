@@ -167,6 +167,9 @@ class MessageFormatTest {
 		for (String quote : List.of("", "'", "\"")) {
 			assertEquals(ClickEvent.suggestCommand(text), render("<click:suggest_command:" + quote + text + quote + ">go").clickEvent());
 		}
+		assertEquals(ClickEvent.openUrl("https" + "://a".repeat(20_000)), render("<click:open_url:https" + "://a".repeat(20_000) + ">x").clickEvent());
+		assertEquals(ClickEvent.suggestCommand("'".repeat(20_000)), render("<click:suggest_command:'" + "\\'".repeat(20_000) + "'>x").clickEvent());
+		assertEquals("x", plain(render("<click:suggest_command" + ":a".repeat(20_000) + ">x")).replaceAll("<.*>", ""));
 	}
 
 	@Test
