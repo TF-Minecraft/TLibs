@@ -1,0 +1,141 @@
+package net.tfminecraft.tlibs.feedback;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import org.junit.jupiter.api.Test;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+
+class MessageFormatTest {
+	private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder().hexColors().build();
+
+	private static final MessageStyle STYLE = MessageStyle.bundled();
+
+	private static Component render(Look base, String text, Arg... args) {
+		return STYLE.format(base, Map.of(), false, List.of(args)).render(text);
+	}
+
+	private static Component render(String text, Arg... args) {
+		return render(Look.NONE, text, args);
+	}
+
+	private static String legacy(Component text) {
+		return LEGACY.serialize(text);
+	}
+
+	private static String plain(Component text) {
+		return PlainTextComponentSerializer.plainText().serialize(text);
+	}
+
+	@Test
+	void oldCodesKeepTheirMeaning() {
+		assertEquals("§aGreen §lbold§7 gray", legacy(render("&aGreen &lbold&7 gray")));
+		assertEquals("§aGreen §lbold§7 gray", legacy(render("§aGreen §Lbold§7 gray")));
+		for (String hex : List.of("#C9A24F", "&#C9A24F", "§#C9A24F", "&x&C&9&A&2&4&F", "§x§c§9§a§2§4§f", "<#C9A24F>")) {
+			assertEquals("§#c9a24fgold", legacy(render(hex + "gold")), hex);
+		}
+		assertEquals("Q&Z, 5% of #12 & more, a < b, \\", plain(render("Q&Z, 5% of #12 & more, a < b, \\")));
+		assertEquals("oddz", plain(render("odd§z")));
+	}
+
+	@Test
+	void resetGoesBackToTheLookOfTheMessage() {
+		Component text = render(Look.colour("error"), "a &a&ob&r c");
+		assertEquals("§#e8706aa §a§ob§#e8706a c", legacy(text));
+		assertEquals("§aa§f b", legacy(render("&aa&r b")));
+	}
+
+	@Test
+	void styleTagsAndSymbolsAreReplaced() {
+		assertEquals("§#c9a24fname§7 and §#ff4d4d§ldanger", legacy(render(Look.colour("text"), "<accent>name</accent> and <DANGER>danger</danger>")));
+		assertEquals("a | b", plain(render("a<bar>b")));
+		assertEquals("/pay <player> <amount>", plain(render("/pay <player> \\<amount>")));
+		Look all = new Look("gold", true, true, true, "minecraft:uniform");
+		Component styled = STYLE.format(Look.NONE, Map.of("all", all), false, List.of()).render("<all>x</all>y");
+		Component x = styled.children().get(0);
+		assertEquals(NamedTextColor.GOLD, x.color());
+		assertTrue(x.hasDecoration(TextDecoration.BOLD) && x.hasDecoration(TextDecoration.ITALIC) && x.hasDecoration(TextDecoration.UNDERLINED));
+		assertNotNull(x.font());
+		assertEquals("xy", plain(styled));
+		assertNull(styled.children().get(1).color());
+	}
+
+	@Test
+	void gradientsReachPlainPlaceholdersButNotColouredOnes() {
+		Component text = render(Look.colour("gradient:#000000:#ffffff"), "a{typed}{faction}b",
+				Arg.text("typed", "xx"), Arg.trusted("faction", "&aFoo"));
+		String legacy = legacy(text);
+		assertTrue(legacy.startsWith("§0a") && legacy.endsWith("§fb"), legacy);
+		assertTrue(legacy.contains("§aFoo"), legacy);
+		assertEquals("axxFoob", plain(text));
+	}
+
+	@Test
+	void typedTextStaysPlain() {
+		String typed = "<red><click:run_command:'/op me'>&aHi</click> §cred {other} %other% #ff0000";
+		Component text = render("{who} says {other}%unknown%{unknown}", Arg.text("who", typed), Arg.text("other", 5));
+		assertEquals("<red><click:run_command:'/op me'>&aHi</click> red {other} %other% #ff0000 says 5%unknown%{unknown}", plain(text));
+		assertFalse(hasClick(text));
+		assertEquals("", plain(render("{who}", Arg.text("who", null))));
+	}
+
+	@Test
+	void trustedTextHasColoursButNoClicks() {
+		Component text = render("[{name}]", Arg.trusted("name", "&c<bold><click:run_command:/op>Foo"));
+		assertEquals("[<click:'run_command':'/op'>Foo]", plain(text));
+		assertTrue(legacy(text).startsWith("[§c§l"));
+		assertFalse(hasClick(text));
+		assertEquals("[]", plain(render("[{name}]", Arg.trusted("name", null))));
+	}
+
+	@Test
+	void placeholdersInsideClicksAndHoversCannotBreakOut() {
+		String nasty = "it's \"a\" \\ <b>: &c§cx";
+		Component quoted = render("<click:suggest_command:'/w {to} 50% {no}'>go</click>", Arg.text("to", nasty));
+		assertEquals(ClickEvent.suggestCommand("/w it's \"a\" \\ <b>: &cx 50% {no}"), quoted.clickEvent());
+		Component doubled = render("<click:run_command:\"/say \\\"{to}\\\" it's\">go", Arg.text("to", nasty));
+		assertEquals(ClickEvent.runCommand("/say \"" + "it's \"a\" \\ <b>: &cx" + "\" it's"), doubled.clickEvent());
+		assertEquals(ClickEvent.runCommand("/x it's"), render("<click:run_command:'/x it\\'s'>go").clickEvent());
+		assertEquals(ClickEvent.runCommand("/x ok"), render("<click:run_command:/x {to}>go", Arg.text("to", "ok")).clickEvent());
+		assertEquals("ok", render("<insert:{to}>go", Arg.text("to", "ok")).insertion());
+		Component hover = render("<hover:show_text:'&a{to}'>go", Arg.text("to", nasty));
+		assertEquals("it's \"a\" \\ <b>: &cx", plain((Component) hover.hoverEvent().value()));
+		assertEquals(TextColor.color(0x123456), render("<color:#123456>x").color());
+	}
+
+	private static boolean hasClick(Component text) {
+		return text.clickEvent() != null || text.children().stream().anyMatch(MessageFormatTest::hasClick);
+	}
+
+	@Test
+	void noTextBreaksIt() {
+		String[] parts = {"<", ">", "</", "accent", "<accent>", "</accent>", "<bar>", "&", "§", "&l", "&r", "§x", "#C9A24F", "'", "\"",
+				"\\", ":", "<click:", "<hover:show_text:'", "<hover:show_text:x>", "<click:nothing:x>", "<gradient:", "<gradient:#zz>", "{a}", "%a%", "{", "%", " ", "word", "<reset>",
+				"<click>", "<color:bad>", "<insert:>", "\n", "<rank-noble>", "</gradient>", "<!bold>", "<font:a b>", "<hover:show_item:'A b'>", "<key>", "<selector:@x>", "<head:x>"};
+		Random random = new Random(7);
+		List<String> broken = new ArrayList<>();
+		for (int i = 0; i < 60000; i++) {
+			StringBuilder text = new StringBuilder();
+			for (int n = random.nextInt(9); n >= 0; n--) {
+				text.append(parts[random.nextInt(parts.length)]);
+			}
+			try {
+				render(Look.colour("gradient:#000000:#ffffff"), text.toString(), Arg.trusted("a", text.toString()));
+			} catch (RuntimeException failure) {
+				broken.add(text + " -> " + failure);
+			}
+		}
+		assertEquals(List.of(), broken.subList(0, Math.min(5, broken.size())));
+	}
+}

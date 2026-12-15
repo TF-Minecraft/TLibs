@@ -1,0 +1,46 @@
+# Texts of /tlibs messages. The preview samples show staff how each type looks.
+command:
+  usage:
+    - "<accent>/tlibs messages reload</accent> - read message-style.yml and every plugin's messages.yml again"
+    - "<accent>/tlibs messages preview [type|states|ranks|theme|menu]</accent> - show how messages look"
+    - "<accent>/tlibs messages check</accent> - list mistakes in the message files"
+  unknown-sample: "There is no sample called <val>{name}</val>."
+
+check:
+  style: "<val>message-style.yml</val>: problems <val>{count}</val>"
+  file: "<val>{name}</val>: changed texts <val>{changes}</val>, problems <val>{count}</val>"
+  problem: "<bullet>{problem}"
+  more: "<bullet><muted>{count} more in the server log"
+
+preview:
+  line: "<muted>{label}:</muted> {sample}"
+  types:
+    success: "Chest locked."
+    error: "You can't lock this chest. It belongs to <accent>Riverhold</accent>."
+    denied: "Locked<bar><text>You need a key"
+    warning: "Your rent is due in <val>2</val> days."
+    danger: { text: "Behind you!", subtitle: "<text>Turn around now" }
+    info: "The market opens at <val>18:00</val>."
+    tip: "Sneak to walk past without a sound."
+    reward: "You received <accent>25 denars</accent>."
+    progress: "<busy>Working</busy><bar>Step <val>3/6</val>"
+    prompt: "Type a name for your shop in chat, or type <accent>cancel</accent>."
+    confirm: "Trade with <accent>Aldric</accent>? {confirm} {cancel}"
+    usage: "Usage: <accent>/shop create <name></accent>"
+    list: "<header>Shop help</header>\n<bullet><accent>/shop create</accent> - open a shop\n<bullet><accent>/shop close</accent> - close it"
+    broadcast: "<accent>Riverhold</accent><text> has opened its gates."
+    staff: "Cleared <val>3</val> old entries."
+  states:
+    denied: "<denied>Locked</denied><bar>You need a key"
+    working: "<busy>Reloading</busy><bar><val>3/6</val>"
+    waiting: "<waiting>Ready in</waiting> <val>12s</val>"
+    ready: "<ready>Steady</ready><bar>Release to fire"
+    danger: { type: danger, text: "Someone is reaching for your pockets!" }
+  theme:
+    narration: { theme: dark-red-sample, text: "<narration>The candles burn low, and the room goes quiet." }
+    first: { theme: dark-red-sample, text: "This is a sample line in the first colours." }
+    last: { theme: dark-red-sample, text: "This is a sample line in the last colours." }
+  menu:
+    title: "Sample menu<sep> | </sep><accent>Riverhold"
+    open: "open the shop"
+  legacy: "&aOld &lcodes&r, #C9A24Fhex&r and &#56CCF2more hex&7 still work."

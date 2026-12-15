@@ -1,0 +1,115 @@
+# How TFMC messages look. Plugins pick a type; this file decides its colour, sound and place on screen.
+# Reload with /tlibs messages reload, look at the result with /tlibs messages preview.
+# A key missing here, or a value that cannot be used, falls back to the copy inside the jar.
+#
+# A colour is one of:
+#   "#C9A24F"                    hex
+#   gold                         a Minecraft colour name
+#   "gradient:#2A93C7:#2224B5"   two or more hex colours
+#   rainbow
+#   accent                       a palette name (outside the palettes)
+
+# Every name below is also a tag in messages: <accent>Riverhold</accent>
+palette:
+  text: "#AAAAAA"       # normal text
+  val: "#FFFFFF"        # numbers and values
+  accent: "#C9A24F"     # names, commands, headers
+  hint: "#28ED70"       # "Click to ..."
+  muted: "#7A7A7A"      # less important text
+  sep: "#555555"        # separators
+  success: "#87D65C"
+  error: "#E8706A"
+  warning: "#D6CF69"
+  alarm: "#FF4D4D"
+  working: "#56CCF2"
+
+# The same names on light backgrounds: menu titles and book pages.
+dark-palette:
+  text: "#404040"
+  val: "#1F1F1F"
+  accent: "#6B4A12"
+  hint: "#1B6E3A"
+  muted: "#6B6B6B"
+  sep: "#8A8A8A"
+  success: "#2F6B1E"
+  error: "#8F2323"
+  warning: "#7A5C00"
+  alarm: "#B00020"
+  working: "#1F5C7A"
+
+# Named styles, used as tags too. The first five are the state words of the action bar.
+styles:
+  denied: { colour: error }
+  busy: { colour: working }
+  waiting: { colour: warning }
+  ready: { colour: success }
+  danger: { colour: alarm, bold: true }
+  header: { colour: accent, bold: true }
+
+# Tags that insert a symbol: Locked<bar><text>You need a key
+symbols:
+  bar: " <sep>|</sep> "
+  bullet: "<sep>■</sep> "
+
+# What a type uses for anything it leaves out.
+type-defaults:
+  colour: text
+  bold: false
+  italic: false
+  underline: false
+  font: ""              # a font key such as minecraft:uniform; empty is the normal font
+  prefix: ""            # chat only; {plugin} is the name of the plugin
+  channel: chat         # chat, action_bar, title, subtitle, boss_bar; a list sends to several
+  sound: none           # "<sound key> [volume] [pitch]" or none
+  title: { fade-in: 10, stay: 60, fade-out: 10 }                # ticks
+  action-bar: { priority: normal, length: 40 }                  # lowest, low, normal, high, highest; ticks
+  boss-bar: { colour: white, style: progress, length: 100 }     # hidden this many ticks after the last update
+  repeat: 0             # ticks during which the same message to the same player is not sent again
+
+types:
+  success: { colour: success }
+  error: { colour: error, sound: "minecraft:block.note_block.bass 0.6 0.6", repeat: 10 }
+  denied: { colour: error, channel: action_bar, repeat: 10 }
+  warning: { colour: warning }
+  danger:
+    colour: alarm
+    bold: true
+    channel: title
+    sound: "minecraft:block.bell.use 1 1.4"
+    action-bar: { priority: high }
+    boss-bar: { colour: red }
+  info: { colour: text }
+  tip: { colour: text, prefix: "<header>TIP:</header> " }
+  reward: { colour: success }
+  progress: { colour: text, channel: action_bar, boss-bar: { colour: blue } }
+  prompt: { colour: warning }
+  confirm: { colour: warning }
+  usage: { colour: text }
+  list: { colour: text }
+  broadcast: { colour: accent, prefix: "[{plugin}] " }
+  staff: { colour: working, prefix: "[{plugin}] " }
+
+# Same colours as TAB's groups.yml. As a tag: <rank-noble>Noble</rank-noble>
+ranks:
+  staff: { colour: "#F1C40F" }
+  helper: { colour: "#FF00CC" }
+  commoner: { colour: "#AAAAAA" }
+  noble: { colour: "gradient:#2A93C7:#2224B5" }
+  gilded: { colour: "gradient:#FFB819:#F05509" }
+  ascended: { colour: "gradient:#823FFF:#C20867", bold: true }
+  legacy: { colour: "gradient:#41FB9C:#10542D", bold: true }
+
+# Wording every plugin shares.
+texts:
+  no-permission: { type: error, text: "You don't have permission to do that." }
+  players-only: { type: error, text: "Only players can use this command." }
+  unknown-player: { type: error, text: "No player found called <val>{name}</val>." }
+  reloaded: { type: staff, text: "Settings reloaded." }
+
+buttons:
+  back: "<accent>Back"
+  next: "<accent>Next"
+  close: "<error>Close"
+  confirm: "<success>Confirm"
+  cancel: "<error>Cancel"
+  click: "<hint>Click to {action}"

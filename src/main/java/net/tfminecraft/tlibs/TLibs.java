@@ -13,6 +13,7 @@ import net.tfminecraft.tlibs.command.TLibsCommand;
 import net.tfminecraft.tlibs.config.RebuildConfig;
 import net.tfminecraft.tlibs.config.SocketTierConfig;
 import net.tfminecraft.tlibs.enums.APIType;
+import net.tfminecraft.tlibs.feedback.MessageSystem;
 import net.tfminecraft.tlibs.itemscan.ItemScanService;
 import net.tfminecraft.tlibs.listener.FurnitureRepairListener;
 import net.tfminecraft.tlibs.listener.LeftoverHologramSweep;
@@ -34,6 +35,7 @@ public class TLibs extends JavaPlugin {
 	private EquipmentAssets equipmentAssets;
 	private EquipmentAssetListener equipmentListener;
 	private FurnitureRepairListener furnitureRepairListener;
+	private MessageSystem messageSystem;
 
 	@Override
 	public void onEnable() {
@@ -41,6 +43,7 @@ public class TLibs extends JavaPlugin {
 		Bukkit.getLogger().info("[TLibs] Initializing...");
 		equipmentAssets = new EquipmentAssets(getLogger());
 
+		messageSystem = MessageSystem.start(this);
 		saveDefaultConfig();
 		reloadPluginConfig();
 		initializeAPIs();
@@ -140,6 +143,10 @@ public class TLibs extends JavaPlugin {
 
 	public EquipmentAssetListener getEquipmentListener() {
 		return equipmentListener;
+	}
+
+	public MessageSystem getMessageSystem() {
+		return messageSystem;
 	}
 
 	public static ItemAPI getItemAPI() {

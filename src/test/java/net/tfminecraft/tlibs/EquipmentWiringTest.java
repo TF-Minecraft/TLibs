@@ -47,7 +47,7 @@ class EquipmentWiringTest {
             verify(assets).refreshPublished();
             verify(listener).resyncAll();
         }
-        assertEquals(List.of("reload", "equipment"), commands.onTabComplete(sender, command, "", new String[] { "" }));
+        assertEquals(List.of("reload", "equipment", "messages"), commands.onTabComplete(sender, command, "", new String[] { "" }));
         assertEquals(List.of("equipment"), commands.onTabComplete(sender, command, "", new String[] { "EQ" }));
         assertEquals(List.of("refresh"), commands.onTabComplete(sender, command, "", new String[] { "equipment", "RE" }));
         assertEquals(List.of(), commands.onTabComplete(sender, command, "", new String[] { "equipment", "x" }));
