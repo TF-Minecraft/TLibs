@@ -142,6 +142,30 @@ class MessageFormatTest {
 	void translatedTextTakesPlaceholders() {
 		TranslatableComponent text = (TranslatableComponent) render("<lang:chat.type.text:{who}:hi>", Arg.text("who", "<b>Bo"));
 		assertEquals("<b>Bo", plain(text.arguments().get(0).asComponent()));
+		TranslatableComponent fallback = (TranslatableComponent) render("<lang_or:a.b:'hi {who}':'&a{who}'>", Arg.text("who", "Bo"));
+		assertEquals("hi Bo", fallback.fallback());
+		assertEquals(NamedTextColor.GREEN, fallback.arguments().get(0).asComponent().color());
+	}
+
+	@Test
+	void selfClosingTextTagsEndWhereTheyShould() {
+		for (String tag : List.of("<lang:a.b:{who}/>", "<lang:a.b:'{who}'/>")) {
+			Component text = render(tag + " tail", Arg.text("who", "Bo"));
+			TranslatableComponent translated = (TranslatableComponent) text.children().get(0);
+			assertEquals("a.b", translated.key());
+			assertEquals("Bo", plain(translated.arguments().get(0).asComponent()));
+			assertEquals(List.of(), translated.children());
+		}
+		assertEquals("a.b", ((TranslatableComponent) render("<lang:a.b/>")).key());
+		assertEquals(ClickEvent.openUrl("https://a.b/"), render("<click:open_url:https://a.b/>go").clickEvent());
+	}
+
+	@Test
+	void longArgumentsAreFine() {
+		String text = "a".repeat(50_000);
+		for (String quote : List.of("", "'", "\"")) {
+			assertEquals(ClickEvent.suggestCommand(text), render("<click:suggest_command:" + quote + text + quote + ">go").clickEvent());
+		}
 	}
 
 	@Test

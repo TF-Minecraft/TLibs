@@ -20,12 +20,15 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
  * colours, {@code &}, section and hex codes become tags, and placeholders become insertions.
  */
 final class MessageFormat {
+	// The loops are written out so that long texts do not recurse once per character.
+	private static final String SINGLE_QUOTED = "'([^'\\\\]*(?:\\\\.[^'\\\\]*)*)'";
+	private static final String DOUBLE_QUOTED = "\"([^\"\\\\]*(?:\\\\.[^\"\\\\]*)*)\"";
 	/** Text without quotes ends at a colon, but not at the one in {@code https://}. */
-	private static final String UNQUOTED = "(?:[^<>'\":]|:(?=//))*";
-	private static final Pattern TAG = Pattern.compile("<([/!?]?)([#a-zA-Z0-9_-]+)"
-			+ "((?::(?!//)(?:'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|" + UNQUOTED + "))*)\\s*/?>");
+	private static final String UNQUOTED = "([^<>'\":]*(?::(?=//)[^<>'\":]*)*)";
 	private static final Pattern TAG_ARGUMENT = Pattern.compile(
-			":(?:'((?:[^'\\\\]|\\\\.)*)'|\"((?:[^\"\\\\]|\\\\.)*)\"|(" + UNQUOTED + "))");
+			":(?!//)(?:" + SINGLE_QUOTED + "|" + DOUBLE_QUOTED + "|" + UNQUOTED + ")");
+	private static final Pattern TAG = Pattern.compile(
+			"<([/!?]?)([#a-zA-Z0-9_-]+)((?:" + TAG_ARGUMENT.pattern() + ")*)\\s*/?>");
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{([\\w.-]+)}|%([\\w.-]+)%");
 	private static final Pattern HEX = Pattern.compile("[&§]?(#[0-9a-fA-F]{6})");
 	private static final Pattern SPIGOT_HEX = Pattern.compile("[&§][xX]((?:[&§][0-9a-fA-F]){6})");
@@ -34,8 +37,9 @@ final class MessageFormat {
 	private static final String COLOUR_CODES = "0123456789abcdef";
 	private static final List<String> COLOURS = List.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
 			"dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
-	/** Tags whose arguments after the first are text with tags of their own. */
-	private static final Set<String> TEXT_ARGUMENTS = Set.of("hover", "lang", "tr", "translate");
+	/** Tags whose later arguments are text with tags of their own. */
+	private static final Set<String> TEXT_ARGUMENTS = Set.of(
+			"hover", "lang", "tr", "translate", "lang_or", "tr_or", "translate_or");
 	private static final String DECORATION_CODES = "klmno";
 	private static final List<String> DECORATIONS = List.of(
 			"obfuscated", "bold", "strikethrough", "underlined", "italic");
@@ -159,21 +163,25 @@ final class MessageFormat {
 		if (!text && !name.equals("click") && !name.equals("insert")) {
 			return withoutSectionCodes(tag.group());
 		}
+		String arguments = tag.group(3);
+		boolean closed = text && tag.group().endsWith("/>");
+		if (closed && arguments.endsWith("/")) { // a link keeps its last slash, a text tag ends with it
+			arguments = arguments.substring(0, arguments.length() - 1);
+		}
 		StringBuilder out = new StringBuilder("<").append(name);
-		Matcher argument = TAG_ARGUMENT.matcher(tag.group(3));
-		boolean first = true;
-		while (argument.find()) {
+		Matcher argument = TAG_ARGUMENT.matcher(arguments);
+		for (int i = 0; argument.find(); i++) {
 			String value = argument.group(3);
 			if (value == null) {
 				value = argument.group(1) != null ? argument.group(1).replace("\\'", "'") : argument.group(2).replace("\\\"", "\"");
 				value = value.replace("\\\\", "\\");
 			}
-			boolean action = first && !name.equals("insert"); // what a tag does is never a placeholder
-			first = false;
-			String filled = action ? withoutSectionCodes(value) : text ? expand(value, withSymbols) : fill(value);
+			boolean plain = !text || i == 1 && name.endsWith("_or"); // a command, a link or a fallback
+			String filled = i == 0 && !name.equals("insert") ? withoutSectionCodes(value) // what a tag does is never a placeholder
+					: plain ? fill(value) : expand(value, withSymbols);
 			out.append(":'").append(filled.replace("\\", "\\\\").replace("'", "\\'")).append('\'');
 		}
-		return out.append('>').toString();
+		return out.append(closed ? "/>" : ">").toString();
 	}
 
 	private String fill(String text) {
