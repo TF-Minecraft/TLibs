@@ -1,5 +1,6 @@
 package net.tfminecraft.tlibs.feedback;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +34,12 @@ record Entry(String text, String subtitle, String type, String theme, String pre
 				&& section.getKeys(false).stream().noneMatch(section::isConfigurationSection);
 	}
 
+	/** The type of the message, or another one when it has none that exists. */
+	MessageType typeOr(MessageType other) {
+		MessageType own = MessageType.byId(type);
+		return own != null ? own : other;
+	}
+
 	/** Where the message appears, or null to leave it to the type. */
 	Set<Channel> channels() {
 		return channel == null ? null : Channel.parse(channel);
@@ -45,9 +52,24 @@ record Entry(String text, String subtitle, String type, String theme, String pre
 
 	/** This entry, with what it leaves out, or has wrong, taken from another one. */
 	Entry over(Entry other) {
-		return new Entry(first(text, other.text), first(subtitle, other.subtitle), first(type, other.type),
-				first(theme, other.theme), first(prefix, other.prefix),
+		return new Entry(first(text, other.text), first(subtitle, other.subtitle), 
+				MessageType.byId(type) != null ? type : other.type, first(theme, other.theme), first(prefix, other.prefix),
 				channels() != null ? channel : other.channel, soundSpec() != null ? sound : other.sound);
+	}
+
+	/** What cannot be used in this entry, each starting with its key. */
+	List<String> problems(String key) {
+		List<String> problems = new ArrayList<>();
+		if (type != null && MessageType.byId(type) == null) {
+			problems.add(key + ": there is no type '" + type + "'");
+		}
+		if (channel != null && channels() == null) {
+			problems.add(key + ": there is no channel '" + channel + "'");
+		}
+		if (sound != null && soundSpec() == null) {
+			problems.add(key + ": cannot use sound '" + sound + "'");
+		}
+		return problems;
 	}
 
 	private static <T> T first(T one, T other) {

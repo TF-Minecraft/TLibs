@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.logging.Logger;
 
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -19,16 +20,22 @@ public final class MessageSystem {
 	private static final List<String> STATES = List.of("denied", "working", "waiting", "ready", "danger");
 
 	private final Path folder;
+	private final Logger logger;
 	private final ServerDelivery.Scheduler scheduler;
 	private final PluginMessages messages;
 	private List<String> styleProblems;
 
 	private MessageSystem(Plugin plugin, ServerDelivery.Scheduler scheduler) {
 		this.folder = plugin.getDataFolder().toPath();
+		this.logger = plugin.getLogger();
 		this.scheduler = scheduler;
-		styleProblems = MessageStyle.load(folder);
+		loadStyle();
 		messages = PluginMessages.load(plugin);
-		styleProblems.forEach(plugin.getLogger()::warning);
+	}
+
+	private void loadStyle() {
+		styleProblems = MessageStyle.load(folder);
+		styleProblems.forEach(logger::warning);
 	}
 
 	/** Reads the style and starts sending messages to real players. */
@@ -48,7 +55,7 @@ public final class MessageSystem {
 		String command = args.isEmpty() ? "" : args.get(0).toLowerCase(Locale.ROOT);
 		switch (command) {
 			case "reload" -> {
-				styleProblems = MessageStyle.load(folder);
+				loadStyle();
 				PluginMessages.loaded().forEach(PluginMessages::reload);
 				messages.shared(SharedText.RELOADED).send(sender);
 				check(sender, false);

@@ -189,17 +189,9 @@ public final class PluginMessages {
 
 	private static void checkEntries(YamlConfiguration yaml, Map<String, Theme> themes, List<String> problems) {
 		entries(yaml).forEach((key, entry) -> {
-			if (entry.type() != null && MessageType.byId(entry.type()) == null) {
-				problems.add(key + ": there is no type '" + entry.type() + "'");
-			}
+			problems.addAll(entry.problems(key));
 			if (entry.theme() != null && !themes.containsKey(entry.theme().toLowerCase(Locale.ROOT))) {
 				problems.add(key + ": there is no theme '" + entry.theme() + "'");
-			}
-			if (entry.channel() != null && entry.channels() == null) {
-				problems.add(key + ": there is no channel '" + entry.channel() + "'");
-			}
-			if (entry.sound() != null && entry.soundSpec() == null) {
-				problems.add(key + ": cannot use sound '" + entry.sound() + "'");
 			}
 		});
 	}
@@ -247,8 +239,7 @@ public final class PluginMessages {
 		if (entry.text() == null && reported.add(key)) {
 			logger.severe("There is no message '" + key + "' in " + file + ", so nothing was shown");
 		}
-		MessageType own = firstType(live.type(), shipped.type());
-		return message(key, own != null ? own : type, entry, theme(now, live.theme(), shipped.theme()), args);
+		return message(key, entry.typeOr(type), entry, theme(now, live.theme(), shipped.theme()), args);
 	}
 
 	/** Sends a message by key. The same as {@code get(key, type, args).send(to)}. */
@@ -264,8 +255,7 @@ public final class PluginMessages {
 	/** Wording that is the same in every plugin. */
 	public Message shared(SharedText text, Arg... args) {
 		Entry entry = MessageStyle.current().text(text.path());
-		MessageType type = firstType(entry.type());
-		return message(text.path(), type != null ? type : MessageType.INFO, entry, null, args);
+		return message(text.path(), entry.typeOr(MessageType.INFO), entry, null, args);
 	}
 
 	/** A shared menu button word: back, next, close, confirm, cancel, or click with the placeholder action. */
@@ -297,7 +287,7 @@ public final class PluginMessages {
 	}
 
 	private String id(String key) {
-		return owner + ":" + key;
+		return owner + "/" + file + ":" + key;
 	}
 
 	/** A theme the files name but do not declare leaves the text without any colour of its own. */
@@ -313,15 +303,5 @@ public final class PluginMessages {
 			}
 		}
 		return unknown;
-	}
-
-	private static MessageType firstType(String... ids) {
-		for (String id : ids) {
-			MessageType type = id == null ? null : MessageType.byId(id);
-			if (type != null) {
-				return type;
-			}
-		}
-		return null;
 	}
 }

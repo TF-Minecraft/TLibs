@@ -44,6 +44,8 @@ final class MessageFormat {
 	private static final List<String> DECORATIONS = List.of(
 			"obfuscated", "bold", "strikethrough", "underlined", "italic");
 
+	private static final String NO_DECORATIONS = "<!" + String.join("><!", DECORATIONS) + ">";
+
 	private static final MiniMessage COLOURS_ONLY = MiniMessage.builder().tags(TagResolver.resolver(
 			StandardTags.color(), StandardTags.decorations(), StandardTags.gradient(), StandardTags.rainbow(),
 			StandardTags.font())).build();
@@ -125,7 +127,7 @@ final class MessageFormat {
 				endDecorations.append("<!").append(decoration).append('>');
 				i += 2;
 			} else if ((c == '&' || c == '§') && next == 'r') {
-				out.append(endDecorations).append(base == Look.NONE ? "<white>" : base.open(palette));
+				out.append(NO_DECORATIONS).append(base == Look.NONE ? "<white>" : base.open(palette));
 				endDecorations.setLength(0);
 				i += 2;
 			} else {

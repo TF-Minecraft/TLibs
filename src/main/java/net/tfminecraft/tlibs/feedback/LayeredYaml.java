@@ -45,12 +45,16 @@ final class LayeredYaml {
 
 	/** The live file, empty when there is none. */
 	static YamlConfiguration read(Path file) throws IOException, InvalidConfigurationException {
-		return Files.isRegularFile(file) ? parse(Files.readString(file)) : new YamlConfiguration();
+		return Files.notExists(file) ? new YamlConfiguration() : parse(Files.readString(file));
 	}
 
 	private static YamlConfiguration parse(String text) throws InvalidConfigurationException {
 		YamlConfiguration yaml = new YamlConfiguration();
-		yaml.loadFromString(text);
+		try {
+			yaml.loadFromString(text);
+		} catch (RuntimeException unusable) { // valid YAML that Bukkit cannot hold, such as an empty key
+			throw new InvalidConfigurationException(unusable);
+		}
 		return yaml;
 	}
 
@@ -60,6 +64,10 @@ final class LayeredYaml {
 
 	YamlConfiguration jar() {
 		return jar;
+	}
+
+	void problems(List<String> more) {
+		more.forEach(problem -> problems.add(file + ": " + problem));
 	}
 
 	List<String> problems() {

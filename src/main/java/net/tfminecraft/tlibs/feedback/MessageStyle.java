@@ -64,6 +64,12 @@ public final class MessageStyle {
 		for (MessageType type : MessageType.values()) {
 			types.put(type, typeStyle(type));
 		}
+		for (String section : List.of("texts", "buttons")) {
+			for (String name : yaml.names(section)) {
+				String path = section + "." + name;
+				yaml.problems(Entry.read(live, path).problems(path));
+			}
+		}
 	}
 
 	/** The style in use. */

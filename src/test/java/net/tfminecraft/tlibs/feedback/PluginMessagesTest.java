@@ -82,6 +82,7 @@ class PluginMessagesTest {
 		jar.put("wild/blue/messages.yml", "a: b");
 		PluginMessages messages = PluginMessages.load(plugin, "wild/blue/messages.yml");
 		assertEquals("b", messages.get("a", MessageType.INFO).plain());
+		assertNotEquals(PluginMessages.load(plugin).get("a", MessageType.INFO).id(), messages.get("a", MessageType.INFO).id());
 		assertEquals("Locks wild/blue/messages.yml", messages.name());
 		assertTrue(Files.exists(folder.resolve("wild/blue/messages-default.yml")));
 		assertEquals(List.of(), PluginMessages.load(plugin, "none").problems());

@@ -128,6 +128,34 @@ class MessageStyleTest {
 	}
 
 	@Test
+	void filesBukkitCannotHoldAreReportedToo() throws Exception {
+		load("palette: { success: gold }");
+		assertEquals(1, load("ranks: { '': { colour: gold } }").size());
+		Files.delete(folder.resolve(MessageStyle.FILE));
+		Files.createDirectory(folder.resolve(MessageStyle.FILE));
+		assertEquals(1, MessageStyle.load(folder).size());
+		assertEquals("gold", MessageStyle.current().palette(false).get("success"));
+	}
+
+	@Test
+	void sharedTextsAreCheckedAndKeepTheirShippedFields() throws Exception {
+		assertEquals(List.of("message-style.yml: texts.reloaded: there is no channel 'billboard'",
+				"message-style.yml: texts.reloaded: there is no type 'boss'"),
+				load("texts: { reloaded: { type: boss, channel: billboard } }").stream().sorted().toList());
+		assertEquals("staff", MessageStyle.current().text("texts.reloaded").type());
+	}
+
+	@Test
+	void gradientPhaseIsChecked() {
+		for (String good : List.of("gradient:#112233:#445566", "gradient:#112233:#445566:0.5", "gradient:#112233:#445566:-1")) {
+			assertTrue(Look.isRawColour(good), good);
+		}
+		for (String bad : List.of("gradient:#112233", "gradient:#112233:#445566:2", "gradient:#112233:#445566:.")) {
+			assertFalse(Look.isRawColour(bad), bad);
+		}
+	}
+
+	@Test
 	void brokenJarResourceIsAnError() {
 		InputStream broken = new ByteArrayInputStream("a: [".getBytes());
 		assertThrows(IllegalStateException.class, () -> LayeredYaml.read(broken));

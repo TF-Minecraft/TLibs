@@ -13,7 +13,7 @@ public record Look(String colour, boolean bold, boolean italic, boolean underlin
 	static final Look NONE = new Look(null, false, false, false, "");
 
 	private static final Pattern RAW_COLOUR = Pattern.compile(
-			"#[0-9a-fA-F]{6}|gradient(:#[0-9a-fA-F]{6}){2,}(:-?[0-9.]+)?|rainbow(:!?[0-9]*)?");
+			"#[0-9a-fA-F]{6}|gradient(:#[0-9a-fA-F]{6}){2,}(:-?(0?\\.[0-9]+|0|1(\\.0+)?))?|rainbow(:!?[0-9]*)?");
 
 	/** Only a colour. */
 	public static Look colour(String colour) {

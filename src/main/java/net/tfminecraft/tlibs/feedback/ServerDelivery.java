@@ -1,6 +1,7 @@
 package net.tfminecraft.tlibs.feedback;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
@@ -22,7 +23,9 @@ final class ServerDelivery implements MessageDelivery {
 		void later(Runnable task, int ticks);
 	}
 
-	private record Repeat(UUID player, String id, Component text) {
+	/** Everything the player would see again. */
+	private record Repeat(UUID player, String id, Component text, Component subtitle, Set<Channel> channels,
+			float progress) {
 	}
 
 	private record BarKey(UUID player, String id) {
@@ -53,39 +56,47 @@ final class ServerDelivery implements MessageDelivery {
 		}
 		Component text = message.component();
 		TypeStyle style = message.style();
-		if (isRepeat(player, message.id(), text, style.repeat())) {
+		Repeat repeat = new Repeat(player.getUniqueId(), message.id(), text, message.subtitle(), message.channels(),
+				message.progress());
+		if (style.repeat() > 0 && isRepeat(repeat, style.repeat())) {
 			return;
 		}
-		Sound sound = message.sound();
-		if (sound != null) {
-			player.playSound(sound, Sound.Emitter.self());
-		}
+		boolean shown = false;
 		for (Channel channel : message.channels()) {
-			switch (channel) {
-				case CHAT -> player.sendMessage(message.chat());
-				case ACTION_BAR -> {
-					if (reserveActionBar(player, style.actionBarPriority(), style.actionBarLength())) {
-						player.sendActionBar(text);
-					}
-				}
-				case TITLE -> player.showTitle(Title.title(text, message.subtitle(), style.titleTimes()));
-				case SUBTITLE -> {
-					if (!message.channels().contains(Channel.TITLE)) { // the title already brought its own subtitle
-						player.showTitle(Title.title(Component.empty(), text, style.titleTimes()));
-					}
-				}
-				case BOSS_BAR -> showBossBar(player, message, text, style);
-			}
+			shown |= show(player, message, channel, text, style);
+		}
+		if (!shown) {
+			recent.remove(repeat);
+		} else if (message.sound() != null) {
+			player.playSound(message.sound(), Sound.Emitter.self());
 		}
 	}
 
-	private boolean isRepeat(Player player, String id, Component text, int ticks) {
-		if (ticks == 0) {
-			return false;
+	/** @return false when the action bar is taken by something more important */
+	private boolean show(Player player, Message message, Channel channel, Component text, TypeStyle style) {
+		switch (channel) {
+			case CHAT -> player.sendMessage(message.chat());
+			case ACTION_BAR -> {
+				if (!reserveActionBar(player, style.actionBarPriority(), style.actionBarLength())) {
+					return false;
+				}
+				player.sendActionBar(text);
+			}
+			case TITLE -> player.showTitle(Title.title(text, message.subtitle(), style.titleTimes()));
+			case SUBTITLE -> {
+				if (!message.channels().contains(Channel.TITLE)) { // the title already brought its own subtitle
+					player.showTitle(Title.title(Component.empty(), text, style.titleTimes()));
+				}
+			}
+			case BOSS_BAR -> showBossBar(player, message, text, style);
 		}
+		return true;
+	}
+
+	private boolean isRepeat(Repeat repeat, int ticks) {
 		long now = clock.getAsLong();
 		recent.values().removeIf(until -> until <= now);
-		return recent.putIfAbsent(new Repeat(player.getUniqueId(), id, text), now + ticks * 50L) != null;
+		return recent.putIfAbsent(repeat, now + ticks * 50L) != null;
 	}
 
 	/**

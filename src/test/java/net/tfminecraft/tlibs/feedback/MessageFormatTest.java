@@ -55,6 +55,7 @@ class MessageFormatTest {
 		Component text = render(Look.colour("error"), "a &a&ob&r c");
 		assertEquals("§#e8706aa §a§ob§#e8706a c", legacy(text));
 		assertEquals("§aa§f b", legacy(render("&aa&r b")));
+		assertEquals("§#ff4d4d§la§7 b", legacy(render(Look.colour("text"), "<danger>a&r b</danger>")));
 	}
 
 	@Test

@@ -73,6 +73,35 @@ class ServerDeliveryTest {
 	}
 
 	@Test
+	void changedSubtitleIsNotARepeat() {
+		Message title = messages.get("preview.types.danger", MessageType.DANGER).on(Channel.TITLE);
+		Message changing = Message.of("x", MessageType.ERROR, new Entry("Working", "{step}", null, null, null, "title", null), null, List.of(Arg.text("step", 1)));
+		Message next = Message.of("x", MessageType.ERROR, new Entry("Working", "{step}", null, null, null, "title", null), null, List.of(Arg.text("step", 2)));
+		changing.send(player);
+		changing.send(player);
+		next.send(player);
+		title.send(player);
+		verify(player, times(3)).showTitle(any(Title.class));
+	}
+
+	@Test
+	void refusedActionBarCanBeTriedAgainAtOnce() {
+		Message denied = text("Locked", MessageType.DENIED);
+		try (var data = mockStatic(MMOPlayerData.class)) {
+			MMOPlayerData tracked = mock(MMOPlayerData.class);
+			ActionBarHandler bar = mock(ActionBarHandler.class);
+			when(tracked.getActionBar()).thenReturn(bar);
+			data.when(() -> MMOPlayerData.getOrNull(player.getUniqueId())).thenReturn(tracked);
+			denied.send(player);
+			verify(player, never()).sendActionBar(any(Component.class));
+			when(bar.show(30, 40L, (String) null)).thenReturn(true);
+			denied.send(player);
+			denied.send(player);
+			verify(player, times(1)).sendActionBar(any(Component.class));
+		}
+	}
+
+	@Test
 	void actionBarGoesThroughMythicLibWhenItTracksThePlayer() {
 		Message one = text("One", MessageType.PROGRESS);
 		try (var data = mockStatic(MMOPlayerData.class)) {
