@@ -56,6 +56,9 @@ class MessageFormatTest {
 		assertEquals("§#e8706aa §a§ob§#e8706a c", legacy(text));
 		assertEquals("§aa§f b", legacy(render("&aa&r b")));
 		assertEquals("§#ff4d4d§la§7 b", legacy(render(Look.colour("text"), "<danger>a&r b</danger>")));
+		Component font = render("<font:minecraft:uniform>a&r b</font>");
+		assertEquals("minecraft:uniform", font.font().asString());
+		assertEquals("minecraft:default", font.children().get(font.children().size() - 1).font().asString());
 	}
 
 	@Test
