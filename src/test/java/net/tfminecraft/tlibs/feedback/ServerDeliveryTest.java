@@ -103,6 +103,8 @@ class ServerDeliveryTest {
 		assertEquals(danger.component(), title.getValue().title());
 		assertEquals(danger.subtitle(), title.getValue().subtitle());
 		assertNotEquals(Component.empty(), danger.subtitle());
+		danger.on(Channel.TITLE, Channel.SUBTITLE).withTheme(new Theme("x", Look.NONE, java.util.Map.of())).send(player);
+		verify(player, times(2)).showTitle(any(Title.class));
 		Message below = text("Below", MessageType.INFO).on(Channel.SUBTITLE);
 		below.send(player);
 		verify(player).showTitle(Title.title(Component.empty(), below.component(), below.style().titleTimes()));

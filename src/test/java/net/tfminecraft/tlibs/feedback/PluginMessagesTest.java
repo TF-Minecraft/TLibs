@@ -163,10 +163,14 @@ class PluginMessagesTest {
 	@Test
 	void unreadableFileKeepsTheTextsItHad() throws Exception {
 		PluginMessages messages = live("lines: three");
-		Files.writeString(folder.resolve("messages.yml"), "lines: [");
+		Files.writeString(folder.resolve("message-themes.yml"), "themes: { voice: { colour: gold } }");
 		messages.reload();
+		Files.writeString(folder.resolve("messages.yml"), "lines: [");
+		Files.writeString(folder.resolve("message-themes.yml"), "themes: [");
+		messages.reload();
+		assertEquals("gold", messages.theme("voice").look().colour());
 		assertEquals("three", messages.get("lines", MessageType.INFO).plain());
-		assertEquals(1, messages.problems().size());
+		assertEquals(2, messages.problems().size());
 	}
 
 	@Test

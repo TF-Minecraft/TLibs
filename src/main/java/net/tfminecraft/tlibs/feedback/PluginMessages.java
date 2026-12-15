@@ -52,7 +52,8 @@ public final class PluginMessages {
 	private static final Pattern PLACEHOLDER = Pattern.compile("\\{[\\w.-]+}");
 	private static final Map<String, PluginMessages> LOADED = new ConcurrentSkipListMap<>();
 
-	private record Loaded(YamlConfiguration live, Map<String, Theme> themes, List<String> problems) {
+	private record Loaded(YamlConfiguration live, YamlConfiguration liveThemes, Map<String, Theme> themes,
+			List<String> problems) {
 	}
 
 	private final String owner;
@@ -71,7 +72,7 @@ public final class PluginMessages {
 		this.logger = logger;
 		this.resources = resources;
 		this.jar = LayeredYaml.read(resources.apply(file));
-		files = new Loaded(new YamlConfiguration(), Map.of(), List.of());
+		files = new Loaded(new YamlConfiguration(), new YamlConfiguration(), Map.of(), List.of());
 		reload();
 	}
 
@@ -108,19 +109,15 @@ public final class PluginMessages {
 	public void reload() {
 		List<String> problems = new ArrayList<>();
 		YamlConfiguration live = files.live();
-		YamlConfiguration liveThemes = new YamlConfiguration();
+		YamlConfiguration liveThemes = files.liveThemes();
 		if (folder != null) {
 			try {
 				writeFiles();
 			} catch (IOException failed) {
 				problems.add(file + " could not be written: " + failed);
 			}
-			try {
-				live = LayeredYaml.read(folder.resolve(file));
-				liveThemes = LayeredYaml.read(folder.resolve(THEMES));
-			} catch (IOException | InvalidConfigurationException broken) {
-				problems.add("A message file cannot be read, its changes were not applied: " + broken.getMessage());
-			}
+			live = readLive(file, live, problems);
+			liveThemes = readLive(THEMES, liveThemes, problems);
 		}
 		LayeredYaml themeFile = new LayeredYaml(THEMES, liveThemes, LayeredYaml.read(resources.apply(THEMES)));
 		Map<String, Theme> themes = readThemes(themeFile);
@@ -128,9 +125,18 @@ public final class PluginMessages {
 		checkEntries(jar, themes, problems);
 		checkEntries(live, themes, problems);
 		checkOverrides(live, problems);
-		files = new Loaded(live, themes, List.copyOf(new LinkedHashSet<>(problems)));
+		files = new Loaded(live, liveThemes, themes, List.copyOf(new LinkedHashSet<>(problems)));
 		for (String problem : files.problems()) {
 			logger.warning(problem);
+		}
+	}
+
+	private YamlConfiguration readLive(String name, YamlConfiguration before, List<String> problems) {
+		try {
+			return LayeredYaml.read(folder.resolve(name));
+		} catch (IOException | InvalidConfigurationException broken) {
+			problems.add(name + " cannot be read, its changes were not applied: " + broken.getMessage());
+			return before;
 		}
 	}
 

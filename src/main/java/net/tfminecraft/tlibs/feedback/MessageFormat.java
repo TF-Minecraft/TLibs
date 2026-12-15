@@ -135,7 +135,7 @@ final class MessageFormat {
 	private String tag(Matcher tag, boolean withSymbols) {
 		String name = tag.group(2).toLowerCase(Locale.ROOT);
 		if (!tag.group(3).isEmpty()) {
-			return withArguments(tag, name);
+			return withArguments(tag, name, withSymbols);
 		}
 		Look look = looks.get(name);
 		if (look != null) {
@@ -146,20 +146,23 @@ final class MessageFormat {
 	}
 
 	/** Click commands and hover text can hold placeholders and codes; they are quoted again so a value cannot end the tag. */
-	private String withArguments(Matcher tag, String name) {
+	private String withArguments(Matcher tag, String name, boolean withSymbols) {
 		boolean hover = name.equals("hover");
 		if (!hover && !name.equals("click") && !name.equals("insert")) {
 			return withoutSectionCodes(tag.group());
 		}
 		StringBuilder out = new StringBuilder("<").append(name);
 		Matcher argument = TAG_ARGUMENT.matcher(tag.group(3));
+		boolean first = true;
 		while (argument.find()) {
 			String value = argument.group(3);
 			if (value == null) {
 				value = argument.group(1) != null ? argument.group(1).replace("\\'", "'") : argument.group(2).replace("\\\"", "\"");
 				value = value.replace("\\\\", "\\");
 			}
-			String filled = hover ? expand(value, true) : fill(value);
+			boolean action = first && !name.equals("insert"); // what a click or hover does is never a placeholder
+			first = false;
+			String filled = action ? withoutSectionCodes(value) : hover ? expand(value, withSymbols) : fill(value);
 			out.append(":'").append(filled.replace("\\", "\\\\").replace("'", "\\'")).append('\'');
 		}
 		return out.append('>').toString();

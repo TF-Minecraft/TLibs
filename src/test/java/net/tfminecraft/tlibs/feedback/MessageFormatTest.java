@@ -114,6 +114,17 @@ class MessageFormatTest {
 		assertEquals(TextColor.color(0x123456), render("<color:#123456>x").color());
 	}
 
+	@Test
+	void placeholdersCannotChooseWhatAClickDoes() {
+		assertFalse(hasClick(render("<click:{action}:'/spawn'>Go</click>", Arg.text("action", "run_command"))));
+	}
+
+	@Test
+	void symbolsThatContainThemselvesEnd() {
+		Map<String, String> loop = Map.of("loop", "<hover:show_text:'<loop>'>X</hover><loop>");
+		assertEquals("X<loop>", plain(new MessageFormat(Map.of(), Map.of(), loop, Look.NONE, List.of()).render("<loop>")));
+	}
+
 	private static boolean hasClick(Component text) {
 		return text.clickEvent() != null || text.children().stream().anyMatch(MessageFormatTest::hasClick);
 	}

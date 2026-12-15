@@ -69,7 +69,11 @@ final class ServerDelivery implements MessageDelivery {
 					}
 				}
 				case TITLE -> player.showTitle(Title.title(text, message.subtitle(), style.titleTimes()));
-				case SUBTITLE -> player.showTitle(Title.title(Component.empty(), text, style.titleTimes()));
+				case SUBTITLE -> {
+					if (!message.channels().contains(Channel.TITLE)) { // the title already brought its own subtitle
+						player.showTitle(Title.title(Component.empty(), text, style.titleTimes()));
+					}
+				}
 				case BOSS_BAR -> showBossBar(player, message, text, style);
 			}
 		}
