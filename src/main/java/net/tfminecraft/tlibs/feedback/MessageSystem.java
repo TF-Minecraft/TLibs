@@ -102,6 +102,9 @@ public final class MessageSystem {
 		MessageType type = MessageType.byId(name);
 		if (type != null) {
 			sample(type).withProgress(0.5).send(to);
+			if (type == MessageType.BROADCAST) {
+				broadcastWithTopic().send(to);
+			}
 			return;
 		}
 		switch (name) {
@@ -109,6 +112,7 @@ public final class MessageSystem {
 				for (MessageType each : MessageType.values()) {
 					inChat(to, each.id(), sample(each));
 				}
+				inChat(to, "broadcast with a topic", broadcastWithTopic());
 				previewStates(to);
 				previewRanks(to);
 				previewTheme(to);
@@ -123,6 +127,10 @@ public final class MessageSystem {
 			case "menu" -> previewMenu(to);
 			default -> messages.send(to, "command.unknown-sample", MessageType.ERROR, Arg.text("name", name));
 		}
+	}
+
+	private Message broadcastWithTopic() {
+		return messages.get("preview.broadcast-topic", MessageType.BROADCAST);
 	}
 
 	private Message sample(MessageType type) {

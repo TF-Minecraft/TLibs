@@ -58,7 +58,7 @@ type-defaults:
   italic: false
   underline: false
   font: ""              # a font key such as minecraft:uniform; empty is the normal font
-  prefix: ""            # chat only; {plugin} is the name of the plugin
+  prefix: ""            # chat only; {plugin} is the plugin name, which only staff should see
   channel: chat         # chat, action_bar, title, subtitle, boss_bar; a list sends to several
   sound: none           # "<sound key> [volume] [pitch]" or none
   title: { fade-in: 10, stay: 60, fade-out: 10 }                # ticks
@@ -86,7 +86,7 @@ types:
   confirm: { colour: warning }
   usage: { colour: text }
   list: { colour: text }
-  broadcast: { colour: accent, prefix: "[{plugin}] " }
+  broadcast: { colour: accent }      # a message that needs a topic sets its own prefix, such as "[War] "
   staff: { colour: working, prefix: "[{plugin}] " }
 
 # Same colours as TAB's groups.yml. As a tag: <rank-noble>Noble</rank-noble>

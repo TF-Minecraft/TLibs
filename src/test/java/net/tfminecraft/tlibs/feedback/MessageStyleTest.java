@@ -53,6 +53,20 @@ class MessageStyleTest {
 	}
 
 	@Test
+	void onlyStaffMessagesNameThePlugin() {
+		MessageStyle style = MessageStyle.bundled();
+		for (MessageType type : MessageType.values()) {
+			assertEquals(type == MessageType.STAFF, style.type(type).prefix().contains("{plugin}"), type.id());
+		}
+		assertEquals("", style.type(MessageType.BROADCAST).prefix());
+		for (SharedText text : SharedText.values()) {
+			Entry entry = style.text(text.path());
+			assertFalse((entry.text() + entry.prefix() + entry.subtitle()).contains("{plugin}"), text.path());
+			assertEquals(text == SharedText.RELOADED, "staff".equals(entry.type()), text.path());
+		}
+	}
+
+	@Test
 	void firstStartWritesTheFileAndLiveValuesWin() throws Exception {
 		assertEquals(List.of(), MessageStyle.load(folder.resolve("new")));
 		assertTrue(Files.readString(folder.resolve("new").resolve(MessageStyle.FILE)).contains("dark-palette:"));

@@ -30,6 +30,7 @@ preview:
     list: "<header>Shop help</header>\n<bullet><accent>/shop create</accent> - open a shop\n<bullet><accent>/shop close</accent> - close it"
     broadcast: "<accent>Riverhold</accent><text> has opened its gates."
     staff: "Cleared <val>3</val> old entries."
+  broadcast-topic: { type: broadcast, prefix: "[War] ", text: "<accent>Riverhold</accent><text> is under attack." }
   states:
     denied: "<denied>Locked</denied><bar>You need a key"
     working: "<busy>Reloading</busy><bar><val>3/6</val>"

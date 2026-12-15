@@ -104,6 +104,8 @@ class MessageSystemTest {
 			assertTrue(lines.stream().anyMatch(line -> line.startsWith(type.id() + ": ")), type.id());
 		}
 		assertTrue(lines.contains("tip: TIP: Sneak to walk past without a sound."), lines.toString());
+		assertTrue(lines.contains("broadcast: Riverhold has opened its gates."), lines.toString());
+		assertTrue(lines.contains("broadcast with a topic: [War] Riverhold is under attack."), lines.toString());
 		assertTrue(lines.contains("confirm: Trade with Aldric? [Confirm] [Cancel]"), lines.toString());
 		assertTrue(lines.contains("action bar, waiting: Ready in 12s"), lines.toString());
 		assertEquals(7, lines.stream().filter(line -> line.startsWith("rank: [")).count());
@@ -121,6 +123,7 @@ class MessageSystemTest {
 
 	@Test
 	void singleSamplesUseTheirOwnPlace() {
+		assertEquals(List.of("Riverhold has opened its gates.", "[War] Riverhold is under attack."), chat("tlibs messages preview broadcast"));
 		assertEquals(List.of(), chat("tlibs messages preview denied"));
 		assertEquals("Locked | You need a key", actionBar());
 		assertEquals(5, chat("tlibs messages preview states").size());
