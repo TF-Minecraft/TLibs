@@ -1,0 +1,7 @@
+# Themes used by TLibs' own texts. A plugin with a protected look ships a file like this one:
+# a theme replaces the colours of the message type, and its tags only exist in texts that use it.
+themes:
+  dark-red-sample:
+    colour: "gradient:#B32020:#5C0F0F"
+    tags:
+      narration: { colour: "#8C8C8C", italic: true }

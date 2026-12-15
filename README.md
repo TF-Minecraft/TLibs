@@ -15,6 +15,7 @@ Players encounter its effects through the plugins that depend on it: custom equi
 - **Tiered socket handling** — shared rules for socket categories and the gems or runes applied to them.
 - **Equipment events** — exposes armour equip changes so other plugins can respond consistently.
 - **Inventory scanning** — shared periodic and event-driven scans; gameplay plugins register handlers for their own item updates, and a handler can let the scan skip slots whose item hasn't changed until it is due again.
+- **Shared messages** — plugins send a message by key and type, and one config decides the colours, sounds and place on screen; each plugin's texts stay in its own `messages.yml`, where a server only lists what it changes. Optional: plugins can keep sending their own text.
 - **Shared persistence and utilities** — provides database support and common text, time, and location helpers for dependent plugins.
 
 TLibs supports the gameplay plugins that provide the player-facing experiences, keeping common behavior in one place.
