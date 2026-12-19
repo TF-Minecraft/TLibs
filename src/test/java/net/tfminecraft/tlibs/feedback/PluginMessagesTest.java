@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
@@ -102,7 +103,7 @@ class PluginMessagesTest {
 				assertTrue(content.contains(tag), "missing tag " + tag);
 			}
 			for (Channel channel : Channel.values()) {
-				assertTrue(content.contains(channel.name().toLowerCase()), "missing channel " + channel);
+				assertTrue(content.contains(channel.name().toLowerCase(Locale.ROOT)), "missing channel " + channel);
 			}
 			assertTrue(content.contains("plugins/TLibs/message-style.yml"));
 			assertTrue(content.contains("/tlibs messages reload"));
