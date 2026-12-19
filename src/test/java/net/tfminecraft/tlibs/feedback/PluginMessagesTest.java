@@ -10,11 +10,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
 
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.BeforeEach;
@@ -69,12 +71,93 @@ class PluginMessagesTest {
 		PluginMessages messages = PluginMessages.load(plugin);
 		assertEquals(List.of(), messages.problems());
 		assertEquals(0, messages.overrides());
-		assertTrue(Files.readString(folder.resolve("messages.yml")).lines().allMatch(line -> line.startsWith("#")));
-		assertTrue(Files.readString(folder.resolve("messages-default.yml")).endsWith(SHIPPED));
+		String liveText = Files.readString(folder.resolve("messages.yml"));
+		String defaultText = Files.readString(folder.resolve("messages-default.yml"));
+		assertTrue(liveText.lines().allMatch(line -> line.startsWith("#")));
+		assertTrue(defaultText.endsWith(SHIPPED));
+		YamlConfiguration liveYaml = LayeredYaml.read(folder.resolve("messages.yml"));
+		assertTrue(liveYaml.getKeys(true).isEmpty());
+		YamlConfiguration defaultYaml = LayeredYaml.read(folder.resolve("messages-default.yml"));
+		assertEquals("Too far", defaultYaml.getString("lock.far.text"));
 		Files.writeString(folder.resolve("messages-default.yml"), "old");
 		PluginMessages.load(plugin);
 		assertTrue(Files.readString(folder.resolve("messages-default.yml")).endsWith(SHIPPED));
 		assertTrue(PluginMessages.loaded().stream().anyMatch(one -> one.name().equals("Locks")));
+	}
+
+	@Test
+	void generatedHeadersContainAccurateCheatSheetAndValidExamples() throws Exception {
+		PluginMessages.load(plugin);
+		String liveText = Files.readString(folder.resolve("messages.yml"));
+		String defaultText = Files.readString(folder.resolve("messages-default.yml"));
+		List<String> commonTags = List.of("<text>", "<val>", "<accent>", "<hint>", "<muted>",
+				"<success>", "<warning>", "<error>", "<bar>", "<bullet>");
+		for (String content : List.of(liveText, defaultText)) {
+			assertTrue(content.contains("some.key: \"New wording with <val>{amount}</val> and <accent>highlight</accent>\""));
+			assertTrue(content.contains("some.key: \"\""));
+			assertTrue(content.contains("text: \"New wording\""));
+			assertTrue(content.contains("type: warning"));
+			assertTrue(content.contains("channel: action_bar"));
+			assertTrue(content.contains("sound: \"minecraft:block.bell.use 1.0 1.2\""));
+			for (String tag : commonTags) {
+				assertTrue(content.contains(tag), "missing tag " + tag);
+			}
+			for (Channel channel : Channel.values()) {
+				assertTrue(content.contains(channel.name().toLowerCase(Locale.ROOT)), "missing channel " + channel);
+			}
+			assertTrue(content.contains("plugins/TLibs/message-style.yml"));
+			assertTrue(content.contains("/tlibs messages reload"));
+			assertTrue(content.contains("preview"));
+			assertTrue(content.contains("& codes"));
+			assertTrue(content.contains("#hex"));
+			assertTrue(content.contains("%placeholder%"));
+		}
+		assertTrue(liveText.contains("messages-default.yml"));
+		assertTrue(defaultText.contains("messages.yml"));
+		assertTrue(defaultText.contains("Changes here do nothing"));
+		for (MessageType type : MessageType.values()) {
+			assertTrue(defaultText.contains(type.id()), "missing type " + type.id());
+		}
+
+		// Verify the example YAML snippets themselves parse cleanly with no entry problems.
+		List<String> defaultLines = defaultText.lines().toList();
+		String plainExample = defaultLines.stream().filter(l -> l.startsWith("#   some.key: \"New wording"))
+				.findFirst().orElseThrow().substring(4);
+		String silentExample = defaultLines.stream().filter(l -> l.startsWith("#   some.key: \"\""))
+				.findFirst().orElseThrow().substring(4);
+		int sectionStart = -1;
+		for (int i = 0; i < defaultLines.size(); i++) {
+			if (defaultLines.get(i).startsWith("#   some.key:      #")) {
+				sectionStart = i;
+				break;
+			}
+		}
+		assertTrue(sectionStart >= 0);
+		StringBuilder sectionYaml = new StringBuilder();
+		for (int i = sectionStart; i < sectionStart + 6; i++) {
+			String line = defaultLines.get(i).substring(4);
+			if (line.trim().startsWith("#")) {
+				continue;
+			}
+			sectionYaml.append(line).append('\n');
+		}
+		YamlConfiguration parsedPlain = new YamlConfiguration();
+		parsedPlain.loadFromString(plainExample);
+		assertEquals("New wording with <val>{amount}</val> and <accent>highlight</accent>",
+				Entry.read(parsedPlain, "some.key").text());
+
+		YamlConfiguration parsedSilent = new YamlConfiguration();
+		parsedSilent.loadFromString(silentExample);
+		assertEquals("", Entry.read(parsedSilent, "some.key").text());
+
+		YamlConfiguration parsedSection = new YamlConfiguration();
+		parsedSection.loadFromString(sectionYaml.toString());
+		Entry entry = Entry.read(parsedSection, "some.key");
+		assertEquals(List.of(), entry.problems("some.key"));
+		assertEquals("New wording", entry.text());
+		assertEquals(MessageType.WARNING, entry.typeOr(MessageType.INFO));
+		assertEquals(Set.of(Channel.ACTION_BAR), entry.channels());
+		assertEquals("minecraft:block.bell.use", entry.soundSpec().sound().name().asString());
 	}
 
 	@Test

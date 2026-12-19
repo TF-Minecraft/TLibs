@@ -145,14 +145,53 @@ public final class PluginMessages {
 		Files.createDirectories(live.getParent());
 		String reference = live.getFileName().toString().replaceFirst("(\\.yml)?$", "-default.yml");
 		if (Files.notExists(live)) {
-			Files.writeString(live, "# Texts this server changes. Copy only the lines you want to change from\n# " + reference
-					+ " and keep their keys; every other text comes from the plugin.\n# Set a text to \"\" to stop sending it.\n");
+			Files.writeString(live, liveHeader(reference));
 		}
 		try (InputStream shipped = resources.apply(file)) {
 			String text = shipped == null ? "" : new String(shipped.readAllBytes(), StandardCharsets.UTF_8);
-			Files.writeString(live.resolveSibling(reference), "# Every text this version of the plugin ships, rewritten at each start.\n"
-					+ "# Changes here do nothing: put them in " + live.getFileName() + ".\n\n" + text);
+			Files.writeString(live.resolveSibling(reference), defaultHeader(live.getFileName().toString()) + text);
 		}
+	}
+
+	private static String liveHeader(String reference) {
+		return "# Texts this server changes. Every other text comes from the plugin.\n"
+				+ "# Copy only the keys you want to change from " + reference + " (edits there do nothing).\n"
+				+ "#\n"
+				+ "# Quick examples:\n"
+				+ "#   some.key: \"New wording with <val>{amount}</val> and <accent>highlight</accent>\"\n"
+				+ "#   some.key: \"\"   # silence this message\n"
+				+ "#   some.key:      # override wording, type, channel, or sound (also: subtitle, theme, prefix)\n"
+				+ "#     text: \"New wording\"\n"
+				+ "#     type: warning       # success, error, denied, warning, danger, info, tip, ...\n"
+				+ "#     channel: action_bar # chat, action_bar, title, subtitle, boss_bar (or a list)\n"
+				+ "#     sound: \"minecraft:block.bell.use 1.0 1.2\"   # or none\n"
+				+ "#\n"
+				+ "# Tags: <text>, <val>, <accent>, <hint>, <muted>, <success>, <warning>, <error>, <bar>, <bullet>\n"
+				+ "# Also works: & codes, #hex, {placeholder}, and %placeholder%.\n"
+				+ "# Full list: plugins/TLibs/message-style.yml\n"
+				+ "# Commands: /tlibs messages reload | preview | check\n";
+	}
+
+	private static String defaultHeader(String liveName) {
+		return "# Every text this version of the plugin ships, rewritten at each start.\n"
+				+ "# Changes here do nothing: copy only the keys you want to change into " + liveName + ".\n"
+				+ "#\n"
+				+ "# Quick examples for " + liveName + " (keep the same key path as below):\n"
+				+ "#   some.key: \"New wording with <val>{amount}</val> and <accent>highlight</accent>\"\n"
+				+ "#   some.key: \"\"   # silence this message (stops sending it)\n"
+				+ "#   some.key:      # override wording and/or settings field by field:\n"
+				+ "#     text: \"New wording\"\n"
+				+ "#     type: warning       # success, error, denied, warning, danger, info, tip,\n"
+				+ "#                         # reward, progress, prompt, confirm, usage, list, broadcast, staff\n"
+				+ "#     channel: action_bar # chat, action_bar, title, subtitle, boss_bar (or a list)\n"
+				+ "#     sound: \"minecraft:block.bell.use 1.0 1.2\"   # \"<key> [volume] [pitch]\" or none\n"
+				+ "#   # Other optional fields: subtitle, theme, prefix\n"
+				+ "#\n"
+				+ "# Common tags: <text>, <val>, <accent>, <hint>, <muted>, <success>, <warning>,\n"
+				+ "#   <error>, <bar>, <bullet>\n"
+				+ "# Also works: & codes, #hex, MiniMessage, {placeholder}, and %placeholder%.\n"
+				+ "# Full tag/type list: plugins/TLibs/message-style.yml\n"
+				+ "# Reload: /tlibs messages reload  |  Preview: /tlibs messages preview  |  Check: /tlibs messages check\n\n";
 	}
 
 	private static Map<String, Theme> readThemes(LayeredYaml yaml) {
